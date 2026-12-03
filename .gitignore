@@ -9,15 +9,6 @@
 .Renviron
 .env
 
-# Données (tous les fichiers dans data/, sauf les .gitkeep)
-data/*
-!data/raw/
-!data/processed/
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
-
 # Sécurité supplémentaire : bloquer les formats de données lourds partout
 *.csv
 *.rds
@@ -35,13 +26,13 @@ data/processed/*
 *.tiff
 *.zip
 
-# Sorties générées (décommenter si tu veux exclure les tables/figures)
-output/tables/*
-!output/tables/.gitkeep
-output/figures/*
-!output/figures/.gitkeep
-
 # Fichiers système (macOS / Windows)
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Fichiers à exclure
+initial_work_Emilie/
+docs/
+output/
+data/
