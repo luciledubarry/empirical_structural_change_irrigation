@@ -36,3 +36,8 @@ initial_work_Emilie/
 docs/
 output/
 data/
+
+# Enlever renv
+renv/
+renv.lock
+.Rprofile
