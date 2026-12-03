@@ -1,0 +1,35 @@
+
+\begingroup
+\centering
+\begin{tabular}{lcccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variables:                  & Log Total Employment & Log Agriculture & Log Industry   & Log Services\\  
+   Model:                                & (1)                  & (2)             & (3)            & (4)\\  
+   \midrule
+   \emph{Variables}\\
+   zone\_geo::<10:nb\_points\_IRR        & -0.0239              & -0.0670         & -0.0681        & -0.1584$^{**}$\\   
+                                         & (0.0503)             & (0.0920)        & (0.0864)       & (0.0676)\\   
+   zone\_geo::10\_20:nb\_points\_IRR     & 0.0965$^{***}$       & -0.1387$^{***}$ & 0.1660$^{***}$ & 0.1617$^{***}$\\   
+                                         & (0.0311)             & (0.0499)        & (0.0485)       & (0.0421)\\   
+   zone\_geo::20\_50:nb\_points\_IRR     & -0.0194              & -0.1201$^{***}$ & 0.0846$^{***}$ & 0.0458$^{***}$\\   
+                                         & (0.0163)             & (0.0369)        & (0.0252)       & (0.0170)\\   
+   zone\_geo::>50:nb\_points\_IRR        & -0.0236              & -0.1895$^{***}$ & 0.1050$^{**}$  & 0.0519\\   
+                                         & (0.0353)             & (0.0673)        & (0.0436)       & (0.0410)\\   
+   \midrule
+   \emph{Fixed-effects}\\
+   region-annee                          & Yes                  & Yes             & Yes            & Yes\\  
+   zone\_stable                          & Yes                  & Yes             & Yes            & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                          & 307,368              & 307,368         & 307,368        & 307,368\\  
+   F-test (1st stage), Dist. Tier 1      & 7,297.9              & 7,297.9         & 7,297.9        & 7,297.9\\  
+   F-test (1st stage), Dist. Tier 1      & 10,668.2             & 10,668.2        & 10,668.2       & 10,668.2\\  
+   F-test (1st stage), Dist. Tier 1      & 13,071.2             & 13,071.2        & 13,071.2       & 13,071.2\\  
+   F-test (1st stage), Dist. Tier 1      & 20,544.7             & 20,544.7        & 20,544.7       & 20,544.7\\  
+   \midrule \midrule
+   \multicolumn{5}{l}{\emph{Clustered (DEP) standard-errors in parentheses}}\\
+   \multicolumn{5}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+

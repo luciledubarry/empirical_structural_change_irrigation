@@ -1,0 +1,33 @@
+
+\begingroup
+\centering
+\begin{tabular}{lccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variables:                                              & Agriculture                   & Industry                & Services\\  
+   Model:                                                            & (1)                           & (2)                     & (3)\\  
+   \midrule
+   \emph{Variables}\\
+   Irrigation points                                                 & 0.0374$^{***}$                & -0.0070                 & -0.0272$^{***}$\\   
+                                                                     & (0.0113)                      & (0.0101)                & (0.0092)\\   
+   Irrigation points x Dist. Cities over 20k                         & -0.0047$^{***}$               & 0.0010                  & 0.0035$^{***}$\\   
+                                                                     & (0.0010)                      & (0.0007)                & (0.0008)\\   
+   Irrigation points x Dist. Cities over 20k Sq.                     & $6.98\times 10^{-5}$$^{***}$  & $1.36\times 10^{-7}$    & $-6.52\times 10^{-5}$$^{***}$\\    
+                                                                     & ($1.84\times 10^{-5}$)        & ($1.35\times 10^{-5}$)  & ($1.43\times 10^{-5}$)\\    
+   \midrule
+   \emph{Fixed-effects}\\
+   region-annee                                                      & Yes                           & Yes                     & Yes\\  
+   zone\_stable                                                      & Yes                           & Yes                     & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                                                      & 307,665                       & 307,665                 & 307,665\\  
+   F-test (1st stage), Irrigation points                             & 8,656.6                       & 8,656.6                 & 8,656.6\\  
+   F-test (1st stage), Irrigation points x Dist. Cities over 20k     & 15,269.7                      & 15,269.7                & 15,269.7\\  
+   F-test (1st stage), Irrigation points x Dist. Cities over 20k Sq. & 18,141.8                      & 18,141.8                & 18,141.8\\  
+   Wu-Hausman, p-value                                               & $0\times 10^{-16}$            & $0\times 10^{-16}$      & $0\times 10^{-16}$\\   
+   \midrule \midrule
+   \multicolumn{4}{l}{\emph{Clustered (DEP) standard-errors in parentheses}}\\
+   \multicolumn{4}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+

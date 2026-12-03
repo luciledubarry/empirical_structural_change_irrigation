@@ -1,0 +1,35 @@
+
+\begingroup
+\centering
+\begin{tabular}{lcccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variables:                                   & Log Total Employment & Log Agriculture & Log Industry   & Log Services\\  
+   Model:                                                 & (1)                  & (2)             & (3)            & (4)\\  
+   \midrule
+   \emph{Variables}\\
+   zone\_geo::<10:nb\_points\_IRR                         & 0.1159               & -0.0969         & 0.1059         & 0.0565\\   
+                                                          & (0.0934)             & (0.0660)        & (0.1132)       & (0.0973)\\   
+   zone\_geo::10\_20:nb\_points\_IRR                      & 0.0891$^{**}$        & -0.1171$^{***}$ & 0.1495$^{***}$ & 0.1445$^{***}$\\   
+                                                          & (0.0366)             & (0.0388)        & (0.0498)       & (0.0452)\\   
+   zone\_geo::20\_50:nb\_points\_IRR                      & -0.0185              & -0.1007$^{***}$ & 0.0889$^{**}$  & 0.0469\\   
+                                                          & (0.0320)             & (0.0358)        & (0.0425)       & (0.0361)\\   
+   zone\_geo::>50:nb\_points\_IRR                         & -0.1788              & -0.1957         & 0.0809         & -0.0870\\   
+                                                          & (0.1754)             & (0.1320)        & (0.1303)       & (0.1533)\\   
+   \midrule
+   \emph{Fixed-effects}\\
+   region-annee                                           & Yes                  & Yes             & Yes            & Yes\\  
+   zone\_stable                                           & Yes                  & Yes             & Yes            & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                                           & 307,440              & 307,440         & 307,440        & 307,440\\  
+   F-test (1st stage), Dist. Cities over 20k (Ref: 2022 ) & 7,391.6              & 7,391.6         & 7,391.6        & 7,391.6\\  
+   F-test (1st stage), Dist. Cities over 20k (Ref: 2022 ) & 12,171.7             & 12,171.7        & 12,171.7       & 12,171.7\\  
+   F-test (1st stage), Dist. Cities over 20k (Ref: 2022 ) & 15,992.0             & 15,992.0        & 15,992.0       & 15,992.0\\  
+   F-test (1st stage), Dist. Cities over 20k (Ref: 2022 ) & 22,076.1             & 22,076.1        & 22,076.1       & 22,076.1\\  
+   \midrule \midrule
+   \multicolumn{5}{l}{\emph{Clustered (DEP) standard-errors in parentheses}}\\
+   \multicolumn{5}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+

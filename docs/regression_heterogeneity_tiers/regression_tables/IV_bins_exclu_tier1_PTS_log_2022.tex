@@ -1,0 +1,35 @@
+
+\begingroup
+\centering
+\begin{tabular}{lcccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variables:                          & Log Total Employment & Log Agriculture & Log Industry   & Log Services\\  
+   Model:                                        & (1)                  & (2)             & (3)            & (4)\\  
+   \midrule
+   \emph{Variables}\\
+   zone\_geo::<10:nb\_points\_IRR                & 0.1507               & -0.1186         & 0.1484         & 0.0922\\   
+                                                 & (0.1143)             & (0.0742)        & (0.1373)       & (0.1176)\\   
+   zone\_geo::10\_20:nb\_points\_IRR             & 0.0960$^{**}$        & -0.1210$^{***}$ & 0.1601$^{***}$ & 0.1496$^{***}$\\   
+                                                 & (0.0449)             & (0.0395)        & (0.0584)       & (0.0525)\\   
+   zone\_geo::20\_50:nb\_points\_IRR             & 0.0172               & -0.0938$^{**}$  & 0.0911$^{*}$   & 0.0574\\   
+                                                 & (0.0346)             & (0.0397)        & (0.0465)       & (0.0391)\\   
+   zone\_geo::>50:nb\_points\_IRR                & 0.0080               & -0.1420$^{**}$  & 0.0868         & 0.0601\\   
+                                                 & (0.0522)             & (0.0591)        & (0.0668)       & (0.0576)\\   
+   \midrule
+   \emph{Fixed-effects}\\
+   region-annee                                  & Yes                  & Yes             & Yes            & Yes\\  
+   zone\_stable                                  & Yes                  & Yes             & Yes            & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                                  & 307,440              & 307,440         & 307,440        & 307,440\\  
+   F-test (1st stage), Dist. Tier 1 (Ref: 2022 ) & 7,505.1              & 7,505.1         & 7,505.1        & 7,505.1\\  
+   F-test (1st stage), Dist. Tier 1 (Ref: 2022 ) & 13,982.9             & 13,982.9        & 13,982.9       & 13,982.9\\  
+   F-test (1st stage), Dist. Tier 1 (Ref: 2022 ) & 11,703.8             & 11,703.8        & 11,703.8       & 11,703.8\\  
+   F-test (1st stage), Dist. Tier 1 (Ref: 2022 ) & 26,008.1             & 26,008.1        & 26,008.1       & 26,008.1\\  
+   \midrule \midrule
+   \multicolumn{5}{l}{\emph{Clustered (DEP) standard-errors in parentheses}}\\
+   \multicolumn{5}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+

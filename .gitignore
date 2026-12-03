@@ -1,0 +1,47 @@
+# Fichiers R et RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.user
+
+# Variables d'environnement et secrets (clés API, mots de passe)
+.Renviron
+.env
+
+# Données (tous les fichiers dans data/, sauf les .gitkeep)
+data/*
+!data/raw/
+!data/processed/
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Sécurité supplémentaire : bloquer les formats de données lourds partout
+*.csv
+*.rds
+*.RData
+*.rda
+*.parquet
+*.dta
+*.xlsx
+*.xls
+*.shp
+*.dbf
+*.shx
+*.gpkg
+*.tif
+*.tiff
+*.zip
+
+# Sorties générées (décommenter si tu veux exclure les tables/figures)
+output/tables/*
+!output/tables/.gitkeep
+output/figures/*
+!output/figures/.gitkeep
+
+# Fichiers système (macOS / Windows)
+.DS_Store
+Thumbs.db
+desktop.ini

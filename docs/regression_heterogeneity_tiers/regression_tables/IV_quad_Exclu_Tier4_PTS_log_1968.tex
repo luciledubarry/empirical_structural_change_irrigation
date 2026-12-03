@@ -1,0 +1,33 @@
+
+\begingroup
+\centering
+\begin{tabular}{lcccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variables:                                     & Log Total Employment         & Log Agriculture              & Log Industry            & Log Services\\  
+   Model:                                                   & (1)                          & (2)                          & (3)                     & (4)\\  
+   \midrule
+   \emph{Variables}\\
+   Irrigation points                                        & 0.1463                       & -0.3271$^{*}$                & 0.2834$^{*}$            & 0.1526\\   
+                                                            & (0.0904)                     & (0.1703)                     & (0.1658)                & (0.0949)\\   
+   Irrigation points x Dist. Tier 4                         & -0.0019$^{*}$                & 0.0030$^{*}$                 & -0.0024                 & -0.0014\\   
+                                                            & (0.0010)                     & (0.0017)                     & (0.0015)                & (0.0010)\\   
+   Irrigation points x Dist. Tier 4 Sq.                     & $4.37\times 10^{-6}$$^{**}$  & $-7.35\times 10^{-6}$$^{*}$  & $5.04\times 10^{-6}$    & $3.08\times 10^{-6}$\\    
+                                                            & ($2.14\times 10^{-6}$)       & ($3.76\times 10^{-6}$)       & ($3.13\times 10^{-6}$)  & ($2.24\times 10^{-6}$)\\    
+   \midrule
+   \emph{Fixed-effects}\\
+   region-annee                                             & Yes                          & Yes                          & Yes                     & Yes\\  
+   zone\_stable                                             & Yes                          & Yes                          & Yes                     & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                                             & 307,368                      & 307,368                      & 307,368                 & 307,368\\  
+   F-test (1st stage), Irrigation points                    & 8,039.9                      & 8,039.9                      & 8,039.9                 & 8,039.9\\  
+   F-test (1st stage), Irrigation points x Dist. Tier 4     & 7,434.9                      & 7,434.9                      & 7,434.9                 & 7,434.9\\  
+   F-test (1st stage), Irrigation points x Dist. Tier 4 Sq. & 8,181.5                      & 8,181.5                      & 8,181.5                 & 8,181.5\\  
+   Wu-Hausman, p-value                                      & $2.51\times 10^{-221}$       & $1.14\times 10^{-169}$       & $0\times 10^{-16}$      & $3.45\times 10^{-112}$\\   
+   \midrule \midrule
+   \multicolumn{5}{l}{\emph{Clustered (DEP) standard-errors in parentheses}}\\
+   \multicolumn{5}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+

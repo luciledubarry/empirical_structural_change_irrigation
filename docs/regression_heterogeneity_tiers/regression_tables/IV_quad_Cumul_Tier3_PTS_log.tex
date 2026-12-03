@@ -1,0 +1,33 @@
+
+\begingroup
+\centering
+\begin{tabular}{lcccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variables:                                               & Log Total Employment        & Log Agriculture         & Log Industry            & Log Services\\  
+   Model:                                                             & (1)                         & (2)                     & (3)                     & (4)\\  
+   \midrule
+   \emph{Variables}\\
+   Irrigation points                                                  & 0.3636$^{*}$                & -0.0942                 & 0.2810                  & 0.2788\\   
+                                                                      & (0.1955)                    & (0.1222)                & (0.2180)                & (0.1906)\\   
+   Irrigation points x Dist. Cities over 100k                         & -0.0076$^{*}$               & 0.0007                  & -0.0032                 & -0.0042\\   
+                                                                      & (0.0039)                    & (0.0028)                & (0.0041)                & (0.0036)\\   
+   Irrigation points x Dist. Cities over 100k Sq.                     & $3.76\times 10^{-5}$$^{*}$  & $-8.51\times 10^{-6}$   & $1.08\times 10^{-5}$    & $1.71\times 10^{-5}$\\    
+                                                                      & ($1.99\times 10^{-5}$)      & ($1.78\times 10^{-5}$)  & ($2.09\times 10^{-5}$)  & ($1.82\times 10^{-5}$)\\    
+   \midrule
+   \emph{Fixed-effects}\\
+   region-annee                                                       & Yes                         & Yes                     & Yes                     & Yes\\  
+   zone\_stable                                                       & Yes                         & Yes                     & Yes                     & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                                                       & 307,665                     & 307,665                 & 307,665                 & 307,665\\  
+   F-test (1st stage), Irrigation points                              & 7,904.3                     & 7,904.3                 & 7,904.3                 & 7,904.3\\  
+   F-test (1st stage), Irrigation points x Dist. Cities over 100k     & 15,066.7                    & 15,066.7                & 15,066.7                & 15,066.7\\  
+   F-test (1st stage), Irrigation points x Dist. Cities over 100k Sq. & 15,863.8                    & 15,863.8                & 15,863.8                & 15,863.8\\  
+   Wu-Hausman, p-value                                                & $0\times 10^{-16}$          & $9.42\times 10^{-150}$  & $0\times 10^{-16}$      & $0\times 10^{-16}$\\   
+   \midrule \midrule
+   \multicolumn{5}{l}{\emph{Clustered (DEP) standard-errors in parentheses}}\\
+   \multicolumn{5}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+

@@ -1,0 +1,33 @@
+
+\begingroup
+\centering
+\begin{tabular}{lccc}
+   \tabularnewline \midrule \midrule
+   Dependent Variables:                                      & Agriculture                   & Industry                & Services\\  
+   Model:                                                    & (1)                           & (2)                     & (3)\\  
+   \midrule
+   \emph{Variables}\\
+   Irrigation points                                         & 0.0100                        & 0.0043                  & -0.0142\\   
+                                                             & (0.0089)                      & (0.0118)                & (0.0109)\\   
+   Irrigation points x Dist. Tiers 1                         & -0.0015$^{***}$               & 0.0005                  & 0.0010$^{**}$\\   
+                                                             & (0.0005)                      & (0.0004)                & (0.0004)\\   
+   Irrigation points x Dist. Tiers 1 Sq.                     & $1.32\times 10^{-5}$$^{***}$  & $-5.19\times 10^{-6}$   & $-8.03\times 10^{-6}$$^{**}$\\    
+                                                             & ($4.68\times 10^{-6}$)        & ($3.8\times 10^{-6}$)   & ($3.94\times 10^{-6}$)\\    
+   \midrule
+   \emph{Fixed-effects}\\
+   region-annee                                              & Yes                           & Yes                     & Yes\\  
+   zone\_stable                                              & Yes                           & Yes                     & Yes\\  
+   \midrule
+   \emph{Fit statistics}\\
+   Observations                                              & 307,368                       & 307,368                 & 307,368\\  
+   F-test (1st stage), Irrigation points                     & 8,110.2                       & 8,110.2                 & 8,110.2\\  
+   F-test (1st stage), Irrigation points x Dist. Tiers 1     & 8,621.8                       & 8,621.8                 & 8,621.8\\  
+   F-test (1st stage), Irrigation points x Dist. Tiers 1 Sq. & 9,912.2                       & 9,912.2                 & 9,912.2\\  
+   Wu-Hausman, p-value                                       & $0\times 10^{-16}$            & $2.57\times 10^{-262}$  & $4.19\times 10^{-140}$\\   
+   \midrule \midrule
+   \multicolumn{4}{l}{\emph{Clustered (DEP) standard-errors in parentheses}}\\
+   \multicolumn{4}{l}{\emph{Signif. Codes: ***: 0.01, **: 0.05, *: 0.1}}\\
+\end{tabular}
+\par\endgroup
+
+
