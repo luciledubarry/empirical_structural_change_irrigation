@@ -1,0 +1,1134 @@
+---
+title: "Descriptive statistics: Irrigation and geography"
+format: html
+editor: source
+---
+
+Description statistics on irrigation, employment and urban geography
+Relies on constant tiers
+
+```{r}
+here::i_am("R/04_diagnostics/desc_statistics.qmd")
+library(readr); library(fixest); library(dplyr); library(tidyr); library(ggplot2); library(tmap); library(RColorBrewer); library(patchwork); library(sf); library(purrr); library(rmapshaper); library(ggrepel); library(conflicted)
+conflicts_prefer(tidyr::pivot_wider)
+conflicts_prefer(dplyr::filter)
+
+panel_loc <- readRDS(here::here("data", "processed", "panel_loc_constant_tier.rds"))
+
+# Add an extensive measure of irrigation: having at least one irrigation in the municipality
+panel_loc <- panel_loc |> 
+  group_by(zone_stable) |>
+  mutate(presence_IRR = as.integer(nb_points_IRR > 0))
+
+# Import panel data including major cities
+panel_all <- readRDS(here::here("data", "processed", "panel_all_constant_tier.rds"))
+
+# Directory for saved figures
+dir_fig <- here::here("docs", "desc_statistics", "figures")
+```
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Irrigation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+## Distribution of irrigation points in 2022
+
+```{r}
+panel_loc |> 
+  filter(annee == max(annee, na.rm = TRUE)) |>
+  summarise(
+    Municipalities = n(),
+    Mean = mean(nb_points_IRR, na.rm = TRUE),
+    Median = median(nb_points_IRR, na.rm = TRUE),
+    Max = max(nb_points_IRR, na.rm = TRUE)
+  )
+```
+
+```{r}
+panel_loc |> 
+  filter(annee == max(annee, na.rm = TRUE), nb_points_IRR >= 0 & nb_points_IRR <= 10) |> 
+  count(nb_points_IRR, name = "municipalities") |> 
+  mutate(percentage = round(municipalities / sum(municipalities) * 100, 2))
+```
+
+```{r}
+panel_loc |> 
+  filter(annee == max(annee, na.rm = TRUE), nb_points_IRR > 0) |>
+  ggplot(aes(x = nb_points_IRR)) +
+  geom_histogram(binwidth = 1) +
+  theme_minimal(base_size = 14) +
+  labs(
+    title = "Distribution irrigation points per zone (excluding zero)",
+    x = "Number of irrigation points",
+    y = "Number of stable zones"
+  ) +
+  coord_cartesian(xlim = c(0, 50))
+```
+
+## New irrigation points per year
+
+```{r}
+table_new_points_per_year <- panel_loc |> 
+  # Compute the sum of irrigation points per year
+  group_by(annee) |> 
+  summarise(national_sum = sum(nb_points_IRR, na.rm = TRUE)) |> 
+  arrange(annee) |> 
+  
+  mutate(
+    # Compute the previous year' sum
+    previous_sum = dplyr::lag(national_sum),
+    
+    # Compute new irrigations points = national sum - previous sum
+    new_points = ifelse(
+      is.na(previous_sum), 
+      national_sum, 
+      national_sum - previous_sum
+    ),
+    
+    # Création des labels
+    period = ifelse(
+      is.na(previous_sum), 
+      paste("Before", annee), 
+      paste("Between", dplyr::lag(annee), "and", annee)
+    )
+  ) |> 
+  select(period, new_points, national_sum)
+
+print(table_new_points_per_year)
+```
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Distance to tiers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+```{r}
+df_1968 <- panel_all |>
+  dplyr::filter(annee == 1968)
+
+summary_tiers <- tibble::tibble(
+  Tier = c("Towns (> 20k)", "Intermediate (> 100k)", "Major (> 250k)"),
+  
+  `Number of cities` = c(
+    sum(df_1968$city_over_20k_1968 == 1, na.rm = TRUE),
+    sum(df_1968$city_over_100k_1968 == 1, na.rm = TRUE),
+    sum(df_1968$city_over_250k_1968 == 1, na.rm = TRUE)
+  ),
+  
+  `N Observations` = c(
+    sum(!is.na(df_1968$dist_nearest_over_20k_1968) & df_1968$city_over_20k_1968 == 0, na.rm = TRUE),
+    sum(!is.na(df_1968$dist_nearest_over_100k_1968) & df_1968$city_over_100k_1968 == 0, na.rm = TRUE),
+    sum(!is.na(df_1968$dist_nearest_over_250k_1968) & df_1968$city_over_250k_1968 == 0, na.rm = TRUE)
+  ),
+  
+  `Mean Distance (km)` = c(
+    mean(df_1968$dist_nearest_over_20k_1968[df_1968$city_over_20k_1968 == 0], na.rm = TRUE),
+    mean(df_1968$dist_nearest_over_100k_1968[df_1968$city_over_100k_1968 == 0], na.rm = TRUE),
+    mean(df_1968$dist_nearest_over_250k_1968[df_1968$city_over_250k_1968 == 0], na.rm = TRUE)
+  ),
+  
+  `S.D. Distance (km)` = c(
+    sd(df_1968$dist_nearest_over_20k_1968[df_1968$city_over_20k_1968 == 0], na.rm = TRUE),
+    sd(df_1968$dist_nearest_over_100k_1968[df_1968$city_over_100k_1968 == 0], na.rm = TRUE),
+    sd(df_1968$dist_nearest_over_250k_1968[df_1968$city_over_250k_1968 == 0], na.rm = TRUE)
+  ),
+  
+  `Min Distance (km)` = c(
+    min(df_1968$dist_nearest_over_20k_1968[df_1968$city_over_20k_1968 == 0], na.rm = TRUE),
+    min(df_1968$dist_nearest_over_100k_1968[df_1968$city_over_100k_1968 == 0], na.rm = TRUE),
+    min(df_1968$dist_nearest_over_250k_1968[df_1968$city_over_250k_1968 == 0], na.rm = TRUE)
+  ),
+  
+  `Median Distance (km)` = c(
+    median(df_1968$dist_nearest_over_20k_1968[df_1968$city_over_20k_1968 == 0], na.rm = TRUE),
+    median(df_1968$dist_nearest_over_100k_1968[df_1968$city_over_100k_1968 == 0], na.rm = TRUE),
+    median(df_1968$dist_nearest_over_250k_1968[df_1968$city_over_250k_1968 == 0], na.rm = TRUE)
+  ),
+  
+  `Max Distance (km)` = c(
+    max(df_1968$dist_nearest_over_20k_1968[df_1968$city_over_20k_1968 == 0], na.rm = TRUE),
+    max(df_1968$dist_nearest_over_100k_1968[df_1968$city_over_100k_1968 == 0], na.rm = TRUE),
+    max(df_1968$dist_nearest_over_250k_1968[df_1968$city_over_250k_1968 == 0], na.rm = TRUE)
+  )
+) |>
+  dplyr::mutate(
+    dplyr::across(contains("Distance"), ~ round(.x, 2))
+  )
+
+print(summary_tiers)
+```
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Maps
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+```{}
+# Import map (without simplification)
+zonal_map <- st_read(here::here("data", "working", "zonal_map_constant_tier.gpkg"), quiet = TRUE) |>
+  st_make_valid() |>
+  select(zone_stable, geom)
+
+# Simplify with mapshaper
+zonal_map_simplified <- ms_simplify(
+  zonal_map,
+  keep = 0.05,
+  keep_shapes = TRUE,
+  sys = TRUE,
+  sys_mem = 8
+)
+
+# Save
+st_write(
+  zonal_map_simplified, 
+  here::here("data", "working", "zonal_map_simplified.gpkg"),
+  append = FALSE,       # Ecraser la couche si elle existe déjà
+  delete_dsn = TRUE     # Supprimer l'ancien fichier
+)
+cat("SAVING : Simplified zonal map\n")
+```
+
+```{r}
+# Directly import the simplified map
+zonal_map <- st_read(here::here("data", "working", "zonal_map_simplified.gpkg"), quiet = TRUE)
+```
+
+```{r}
+# Add an extensive measure of irrigation: having at least one irrigation in the municipality
+panel_all <- panel_all |> 
+  group_by(zone_stable) |>
+  mutate(presence_IRR = as.integer(nb_points_IRR > 0))
+
+# Merge with panel data
+map_2022 <- zonal_map |> 
+  select(zone_stable, geom) |>
+  left_join(panel_all |> filter(annee == 2022), by = "zone_stable") |>
+  mutate(presence_IRR = as.factor(presence_IRR))
+
+map_1968 <- zonal_map |> 
+  select(zone_stable, geom) |>
+  left_join(panel_all |> filter(annee == 1968), by = "zone_stable") |>
+  mutate(presence_IRR = as.factor(presence_IRR))
+```
+
+```{r}
+tm_shape(zonal_map) + tm_fill(fill = "gray")
+```
+
+
+```{r}
+# Import France outline
+france_outline <- readRDS(here::here("data", "working", "france_outline.rds"))
+
+#france_outline <- st_union(map_data)
+#dir_working <- here::here("data", "working")
+#saveRDS(france_outline, file.path(dir_working, "france_outline.rds"))
+```
+
+## Irrigation
+
+```{r}
+tm_shape(france_outline) +
+  tm_fill(fill = "burlywood2") + # pour compléter les zones vides à cause de tm_fill
+   
+tm_shape(map_2022) +
+  tm_fill(
+    fill = "presence_IRR",
+    
+    # Colors and labels
+    fill.scale = tm_scale_categorical(
+      values = c("0" = "burlywood2", "1" = "dodgerblue"),
+      labels = c("0" = "Without", "1" = "With")
+    ),
+    
+    # Legend
+    fill.legend = tm_legend(
+      title = "Irrigation",
+      position = tm_pos_in("left", "bottom")
+    )
+  ) +
+  
+  # Title
+  tm_title("Presence of agricultural irrigation in France") +
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white"
+  )
+```
+
+```{r}
+map_all_years <- zonal_map |>
+  select(zone_stable, geom) |>
+  left_join(panel_all, by = "zone_stable") |>
+  mutate(presence_IRR = as.factor(presence_IRR),
+         annee_label = paste(annee)) |>
+  filter(!is.na(annee))
+```
+
+```{r, fig.width=12, fig.height=6, out.width="100%"}
+map_irrigation_years <- tm_shape(france_outline) +
+tm_fill(fill = "burlywood2") +
+
+tm_shape(map_all_years) +
+  tm_fill(
+    fill = "presence_IRR",
+    
+    # Colors and labels
+    fill.scale = tm_scale_categorical(
+      values = c("1" = "dodgerblue", "0" = "burlywood2"),
+      labels = c("1" = "Presence of irrigation points", "0" = "No irrigation points")),
+    
+    fill.legend = tm_legend(title = "", position = tm_pos_out("center", "bottom"))) +
+  
+  tm_facets(
+    by = "annee_label",
+    ncol = 3,
+    bg.color = "white",
+    component.autoscale = FALSE,
+    panel.label.size = 1.4
+    ) +
+  
+  tm_layout(
+    frame = FALSE, 
+    panel.label.bg.color = "transparent", 
+    panel.label.frame = FALSE, 
+    inner.margins = c(0, 0, 0, 0),
+    outer.margins = c(0.02, 0.02, 0.05, 0.02)
+    )
+
+print(map_irrigation_years)
+
+tmap_save(tm = map_irrigation_years, filename = file.path(dir_fig, "map_irrigation_years.png"), width = 10,  height = 6,  dpi = 300)
+```
+
+
+
+### Instrument
+
+```{r}
+# Group municipalities into departments
+map_departements <- map_2022 |>
+  dplyr::group_by(DEP) |>
+  dplyr::summarise(
+    pct_communes_irr_dep = dplyr::first(pct_communes_irr_dep)
+  )
+```
+
+```{r}
+tm_shape(map_departements) +
+  tm_polygons(
+    # Remplissage
+    fill = "pct_communes_irr_dep",
+    fill.scale = tm_scale_intervals(style = "jenks", n = 5, values = "brewer.greens"),
+    fill.legend = tm_legend(title = "Instrument (%)", position = tm_pos_in("left", "bottom")),
+    
+    col = "gray30",
+    lwd = 0.05
+  ) +
+    
+  # Titre et mise en page
+  tm_title("Instrument: Share of municipalities with irrigation") +
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    component.autoscale = FALSE
+  )
+```
+```{r}
+# 1. Fusionner les communes en départements (en conservant la région)
+geom_departements <- zonal_map |>
+  dplyr::select(zone_stable, geom) |>
+  dplyr::left_join(
+    panel_all |> dplyr::distinct(zone_stable, DEP, region),
+    by = "zone_stable"
+  ) |>
+  dplyr::filter(!is.na(DEP), !is.na(region)) |>
+  dplyr::group_by(region, DEP) |>
+  dplyr::summarise(.groups = "drop")
+
+# 2. Fusionner les départements en régions pour les frontières régionales
+geom_regions <- geom_departements |>
+  dplyr::group_by(region) |>
+  dplyr::summarise(.groups = "drop")
+
+# 3. Agréger l'instrument par département et par année
+dep_instrument_years <- panel_all |>
+  dplyr::filter(!is.na(annee), !is.na(DEP)) |>
+  dplyr::group_by(DEP, annee) |>
+  dplyr::summarise(
+    pct_communes_irr_dep = if (all(is.na(pct_communes_irr_dep))) {
+      NA_real_
+    } else {
+      mean(pct_communes_irr_dep, na.rm = TRUE)
+    },
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    annee_label = factor(annee, levels = sort(unique(annee)))
+  )
+
+# 4. Joindre les données annuelles aux géométries départementales
+map_departements_years <- geom_departements |>
+  dplyr::left_join(dep_instrument_years, by = "DEP") |>
+  dplyr::filter(!is.na(annee_label))
+```
+
+```{r}
+map_instrument_years <- tm_shape(map_departements_years) +
+  tm_polygons(
+    # Remplissage
+    fill = "pct_communes_irr_dep",
+    fill.scale = tm_scale_intervals(
+      style = "jenks",
+      n = 5,
+      values = "brewer.greens",
+      value.na = "grey90",
+      label.na = "Missing"
+    ),
+    fill.legend = tm_legend(
+      title = "Instrument (%)",
+      position = tm_pos_out("center", "bottom"),
+      orientation = "landscape"
+    ),
+    col = "gray50",
+    lwd = 0.08
+  ) +
+  tm_facets(
+    by = "annee_label",
+    ncol = 3,
+    free.coords = FALSE,
+    bg.color = "white",
+    component.autoscale = FALSE,
+    panel.label.size = 1.4
+  ) +
+  # Frontières des régions (placées après tm_facets pour s'afficher au-dessus de chaque facette)
+  tm_shape(geom_regions) +
+  tm_borders(
+    col = "black",
+    lwd = 0.6
+  ) +
+  tm_title("Instrument: Share of municipalities with irrigation") +
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    panel.label.bg.color = "transparent",
+    panel.label.frame = FALSE,
+    inner.margins = c(0, 0, 0, 0),
+    outer.margins = c(0.02, 0.02, 0.05, 0.02)
+  )
+
+print(map_instrument_years)
+
+tmap_save(
+  tm = map_instrument_years,
+  filename = file.path(dir_fig, "map_instrument_years.png"),
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+```
+
+
+```{r}
+zoom_bretagne <- map_2022 |> 
+  filter(region == "Bretagne")
+
+tm_shape(zoom_bretagne) +
+  tm_fill(
+    fill = "nb_points_IRR",
+    fill.scale = tm_scale_intervals(breaks = c(0, 1, 2, 5, 10, Inf), values = "brewer.greens"),
+    fill.legend = tm_legend(title = "Irrigation points", position = tm_pos_in("left", "bottom")),
+    # Paramètres des bordures
+    col = "gray50",
+    col_alpha = 0.3,
+    lwd = 0.2  
+  ) +
+  
+  tm_title("Agricultural irrigation in Bretagne") +
+    
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white"
+  )
+```
+
+```{r}
+# 1. Agrégation au niveau département x année et détection des sauts (0 -> >50 points)
+dep_annee_sauts <- panel_loc |>
+  mutate(annee_num = as.numeric(as.character(annee))) |>
+  group_by(region, DEP, annee_num) |>
+  summarise(
+    total_pts_irr = if (all(is.na(nb_points_IRR))) NA_real_ else sum(nb_points_IRR, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(region, DEP, annee_num) |>
+  group_by(region, DEP) |>
+  mutate(
+    pts_prec = dplyr::lag(total_pts_irr),
+    saut_0_a_plus50 = !is.na(pts_prec) & pts_prec <= 0 & total_pts_irr > 50
+  ) |>
+  ungroup()
+
+# 2. Résumé par région et année (format long, avec la liste des départements concernés)
+res_region_annee <- dep_annee_sauts |>
+  group_by(region, annee = annee_num) |>
+  summarise(
+    nb_dep_saut = sum(saut_0_a_plus20, na.rm = TRUE),
+    nb_dep_region = n_distinct(DEP),
+    deps_concernes = paste(DEP[saut_0_a_plus20], collapse = ", "),
+    .groups = "drop"
+  )
+
+# Afficher uniquement les couples région-année où au moins un saut est détecté
+res_region_annee |>
+  filter(nb_dep_saut > 0) |>
+  print(n = Inf)
+
+# 3. Tableau croisé (régions en lignes, années en colonnes) pour une lecture rapide
+tab_croise_sauts <- res_region_annee |>
+  select(region, annee, nb_dep_saut) |>
+  pivot_wider(
+    names_from = annee,
+    values_from = nb_dep_saut,
+    values_fill = 0
+  )
+
+print(tab_croise_sauts, n = Inf)
+```
+
+### Post & Pre 1999: Missing irrigation data
+
+```{r}
+target_years <- c(1968, 1975, 1982, 1990, 1999, 2006)
+
+map_all_years_dep <- zonal_map |>
+  select(zone_stable, geom) |>
+  left_join(panel_all |> filter(annee %in% target_years), by = "zone_stable") |>
+  dplyr::filter(!is.na(annee)) |>
+  dplyr::group_by(DEP, annee) |>
+  dplyr::summarise(
+    pct_communes_irr_dep = dplyr::first(pct_communes_irr_dep),
+    .groups = 'drop'
+    ) |>
+  dplyr::mutate(annee_label = paste("In", annee))
+```
+
+```{r}
+maps_faceted <- tm_shape(map_all_years_dep) +
+  tm_polygons(
+    fill = "pct_communes_irr_dep",
+    fill.scale = tm_scale_intervals(style = "jenks", n = 4, values = "brewer.greens"),
+    fill.legend = tm_legend(title = "Instrument (%)", position = tm_pos_out("right", "center")),
+    col = "gray30",
+    lwd = 0.05) +
+  
+  tm_facets(by = "annee_label", nrow = 2, free.coords = FALSE) +
+  
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    component.autoscale = FALSE,
+    panel.label.size = 1.4,
+    panel.label.bg.color = "white"
+    )
+
+maps_faceted
+```
+
+
+
+```{r}
+map_1968_dep <- map_1968 |>
+  dplyr::group_by(DEP) |>
+  dplyr::summarise(
+    pct_communes_irr_dep = dplyr::first(pct_communes_irr_dep)
+  )
+
+map_1999_dep <- zonal_map |> 
+  select(zone_stable, geom) |>
+  left_join(panel_all |> filter(annee == 1999), by = "zone_stable") |>
+  dplyr::group_by(DEP) |>
+  dplyr::summarise(
+    pct_communes_irr_dep = dplyr::first(pct_communes_irr_dep)
+  )
+
+map_2006_dep <- zonal_map |> 
+  select(zone_stable, geom) |>
+  left_join(panel_all |> filter(annee == 2006), by = "zone_stable") |>
+  dplyr::group_by(DEP) |>
+  dplyr::summarise(
+    pct_communes_irr_dep = dplyr::first(pct_communes_irr_dep)
+  )
+```
+
+```{r}
+# Map in 1968
+d1 <- tm_shape(map_1968_dep) +
+  tm_polygons(
+    fill = "pct_communes_irr_dep",
+    fill.scale = tm_scale_intervals(style = "jenks", n = 5, values = "brewer.greens"),
+    fill.legend = tm_legend(title = "Instrument (%)", position = tm_pos_in("left", "bottom")),
+    col = "gray30",
+    lwd = 0.05) +
+  
+  tm_title("In 1968") +
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    component.autoscale = FALSE
+    )
+
+# Map in 1999
+d2 <- tm_shape(map_1999_dep) +
+  tm_polygons(
+    fill = "pct_communes_irr_dep",
+    fill.scale = tm_scale_intervals(style = "jenks", n = 5, values = "brewer.greens"),
+    fill.legend = tm_legend(title = "Instrument (%)", position = tm_pos_in("left", "bottom")),
+    col = "gray30",
+    lwd = 0.05) +
+  
+  tm_title("In 1999") +
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    component.autoscale = FALSE,
+    legend.show = FALSE
+    )
+
+# Map in 2006
+d3 <- tm_shape(map_2006_dep) +
+  tm_polygons(
+    fill = "pct_communes_irr_dep",
+    fill.scale = tm_scale_intervals(style = "jenks", n = 5, values = "brewer.greens"),
+    fill.legend = tm_legend(title = "Instrument (%)", position = tm_pos_in("left", "bottom")),
+    col = "gray30",
+    lwd = 0.05) +
+  
+  tm_title("In 2006") +
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    component.autoscale = FALSE,
+    legend.show = FALSE
+    )
+
+tmap_arrange(d1, d2, d3, ncol = 3)
+```
+
+
+## Tiers
+
+```{r}
+# Create a categorical variable and convert it into a factor
+map_1968 <- map_1968 |>
+  mutate(
+    city_category = case_when(
+      city_over_250k_1968 == 1 ~ "> 250k",
+      city_over_100k_1968 == 1 ~ "> 100k",
+      city_over_20k_1968 == 1 ~ "> 20k",
+      TRUE ~ "Other"
+    ),
+    city_category = factor(city_category, levels = c("> 250k", "> 100k", "> 20k", "Other"))
+  )
+
+# Put a dot for all categories except Other
+target_cities <- map_1968 |> 
+  filter(city_category != "Other") |>
+  mutate(city_category = droplevels(city_category))
+```
+
+```{r}
+base_map <- tm_shape(map_1968) +
+  tm_fill(fill = "gray88") +
+  tm_shape(france_outline) +
+  tm_borders(col = "gray50", lwd = 0.8) +
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    inner.margins = c(0, 0, 0.02, 0), 
+    outer.margins = c(0, 0, 0, 0)
+  )
+
+# --- Carte 1 : Villes > 250k ---
+m1 <- base_map +
+  tm_shape(target_cities |> filter(city_over_250k_1968 == 1)) +
+  tm_symbols(
+    shape = 21,
+    fill = "#E63946",
+    size = 0.5,
+    col = "white",
+    lwd = 0.6
+  ) +
+  tm_title("Cities > 250k (1968)")
+
+print(m1)
+tmap_save(tm = m1, filename = file.path(dir_fig, "map_cities_250k.pdf"), width = 10,  height = 6,  dpi = 300)
+
+# --- Carte 2 : Villes > 100k ---
+m2 <- base_map +
+  tm_shape(target_cities |> filter(city_over_100k_1968 == 1)) +
+  tm_symbols(
+    shape = 21,
+    fill = "deepskyblue",
+    size = 0.5,
+    col = "white",
+    lwd = 0.6
+  ) +
+  tm_title("Cities > 100k (1968)")
+
+print(m2)
+tmap_save(tm = m2, filename = file.path(dir_fig, "map_cities_100k.pdf"), width = 10,  height = 6,  dpi = 300)
+
+# --- Carte 3 : Villes > 20k ---
+m3 <- base_map +
+  tm_shape(target_cities |> filter(city_over_20k_1968 == 1)) +
+  tm_symbols(
+    shape = 21,
+    fill = "chartreuse3",
+    size = 0.5,
+    col = "white",
+    lwd = 0.6
+  ) +
+  tm_title("Cities > 20k (1968)")
+
+print(m3)
+tmap_save(tm = m3, filename = file.path(dir_fig, "map_cities_20k.pdf"), width = 10,  height = 6,  dpi = 300)
+```
+
+
+```{r}
+# Merging maps together
+cartes_finales <- tmap_arrange(m1, m2, m3, ncol = 3)
+cartes_finales
+```
+
+## Labor
+
+```{r}
+annees_ciblees <- c(1968, 1982, 2006, 2022)
+
+panel_evolution <- panel_all |>
+  dplyr::filter(annee %in% annees_ciblees) |>
+  dplyr::mutate(
+    annee_f = factor(annee, levels = annees_ciblees),
+    label_annee = paste0(annee)
+  )
+
+# 2. Fusion avec la géométrie
+map_evolution <- zonal_map |>
+  dplyr::inner_join(panel_evolution, by = "zone_stable")
+```
+
+```{r}
+tm_shape(france_outline) +
+
+tm_shape(map_evolution) +
+  tm_fill(
+    fill = "agriculture_share",
+
+    fill.scale = tm_scale_continuous(
+      values = "plasma", 
+      ticks = c(0, 0.25, 0.50, 0.75, 1), 
+      labels = c("0%", "25%", "50%", "75%", "100%")
+    ),
+
+    fill.legend = tm_legend(
+      title = "Agricultural employment share",
+      orientation = "landscape",
+      position = tm_pos_out("center", "bottom"),
+      title.size = 0.8,
+      text.size = 0.6,
+      component.autoscale = FALSE
+    )
+  ) +
+
+  tm_facets(
+    by = "label_annee", 
+    nrow = 1,           # 3 lignes
+    ncol = 4,           # 3 colonnes
+    free.coords = FALSE
+  ) +
+
+  tm_layout(
+    frame = FALSE,
+    bg.color = "white",
+    panel.label.bg.color = "white", 
+    panel.label.size = 1.2,       
+    panel.label.fontface = "plain",
+    
+    outer.margins = c(0.15, 0, 0.05, 0)
+  )
+``` 
+
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Employment
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+## Number of workers
+
+```{r}
+# With tiers (exclusive)
+table_workers_tier <- generate_desc_matrix_workers(panel_loc, "agriculture_total", "density_1968",
+                                                   geo_def = "exclu", irrigation_filter = "all")
+print(table_workers_tier)
+
+# With city thresholds (cumulative)
+table_workers_size <- generate_desc_matrix_workers(panel_loc, "agriculture_total", "density_1968", 
+                                                   geo_def = "cumul", irrigation_filter = "all")
+print(table_workers_size)
+```
+
+## Sectoral shares
+
+```{r}
+# With tiers (exclusive)
+table_shares_tier  <- generate_share_matrix(panel_loc, "agriculture_share", "density_1968", 
+                                            geo_def = "exclu", irrigation_filter = "all")
+print(table_shares_tier)
+
+# With city thresholds (cumulative)
+table_shares_size  <- generate_share_matrix(panel_loc, "secondary_share", "density_1968", 
+                                            geo_def = "cumul", irrigation_filter = "all")
+print(table_shares_size)
+```
+
+```{r}
+# Sectoral shares in 1968
+panel_loc_1968 <- panel_loc |> filter(annee == 1968)
+mat_1968 <- generate_share_matrix(panel_loc_1968, outcome_var = "tertiaire_share", "density_1968",
+                                  geo_def = "cumul", irrigation_filter = "all")
+print(mat_1968)
+
+# Sectoral shares in 2022
+panel_loc_2022 <- panel_loc |> filter(annee == 2022)
+mat_2022 <- generate_share_matrix(panel_loc_2022, outcome_var = "tertiaire_share", "density_1968",
+                                  geo_def = "cumul", irrigation_filter = "all")
+print(mat_2022)
+```
+
+## Trend
+
+```{r}
+df_evolution <- panel_loc |>
+  dplyr::filter(!is.na(density_1968)) |> 
+  
+  dplyr::group_by(annee) |>
+  dplyr::summarise(
+    Agriculture = sum(agriculture_share * density_1968, na.rm = TRUE) / sum(density_1968, na.rm = TRUE),
+    Industry    = sum(secondary_share * density_1968, na.rm = TRUE) / sum(density_1968, na.rm = TRUE),
+    Services    = sum(tertiaire_share * density_1968, na.rm = TRUE) / sum(density_1968, na.rm = TRUE)
+  )
+
+print("Statistiques descriptives (moyennes pondérées par année) :")
+print(df_evolution)
+```
+```{r}
+df_plot_evo <- df_evolution |>
+  pivot_longer(
+    cols = c(Agriculture, Industry, Services),
+    names_to = "Sector",
+    values_to = "Share" 
+  ) |>
+  mutate(Sector = factor(Sector, levels = c("Services", "Industry", "Agriculture")))
+
+df_plot_evo_smooth <- df_plot_evo |>
+  group_by(Sector) |>
+  reframe(Share_smooth = spline(annee, Share, n = 100)$y,
+          annee_smooth = spline(annee, Share, n = 100)$x)
+```
+
+```{r}
+p_evolution <- ggplot() +
+  geom_line(data = df_plot_evo_smooth,
+            aes(x = annee_smooth, y = Share_smooth, color = Sector),
+            linewidth = 1.2) +
+  
+  geom_point(data = df_plot_evo,
+             aes(x = annee, y = Share, color = Sector),
+             size = 2.2) +
+  
+  scale_color_manual(values = c("Agriculture" = "#1b9e77",
+                                "Industry"    = "#d95f02",
+                                "Services"    = "#7570b3")) +
+  
+  scale_x_continuous(breaks = unique(df_plot_evo$annee), 
+                     limits = c(min(df_plot_evo$annee), max(df_plot_evo$annee) + 5)) +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  
+  labs(title = "Structural transformation in France",
+       subtitle = "Sectoral employment shares, 1968-2022",
+       y = "", x = "") +
+  
+  theme_minimal(base_size = 16) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0, size = 16, color = "#333333"),
+    plot.subtitle = element_text(size = 16, color = "#666666", margin = margin(b = 15)),
+    legend.position = "bottom",
+    legend.title = element_blank(),
+    legend.text = element_text(size = 16),
+    legend.margin = margin(t = -18, r = 0, b = 0, l = 0),
+    
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(size = 12, angle = 45, hjust = 1, color = "black"),
+    axis.text.y = element_text(size = 12, color = "black")
+  )
+
+print(p_evolution)
+
+ggsave(filename = file.path(dir_fig, "evolution_sectors.pdf"),
+       plot = p_evolution,
+       width = 10, height = 6, dpi = 300, device = cairo_pdf)
+```
+
+
+## With irrigation
+
+```{r}
+share_non_irr <- generate_share_matrix(panel_loc, "agriculture_share", "density", 
+                                       geo_def = "exclu", irrigation_filter = "non-irrigated")
+
+share_irr     <- generate_share_matrix(panel_loc, "agriculture_share", "density", 
+                                       geo_def = "exclu", irrigation_filter = "irrigated")
+
+print("--- SANS IRRIGATION ---")
+print(share_non_irr)
+
+print("--- AVEC IRRIGATION ---")
+print(share_irr)
+```
+```{r}
+plot_irrigation_heatmap(panel_loc, outcome_var = "agriculture_share", 
+                        weight_var = "density", geo_def = "exclu", digits = 3)
+```
+
+```{r}
+plot_irrigation_heatmap(panel_loc, outcome_var = "agriculture_total", 
+                        weight_var = "density", geo_def = "exclu", digits = 1)
+```
+
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Functions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+```{r}
+get_spatial_bins <- function(geo_def = "exclu") {
+  
+  # Define tiers : cumulative or exclusive
+  if (geo_def == "exclu") {
+    tiers_list <- c(
+      "Tier 1" = "dist_nearest_tier1_1968",
+      "Tier 2" = "dist_nearest_tier2_1968",
+      "Tier 3" = "dist_nearest_tier3_1968",
+      "Tier 4" = "dist_nearest_tier4_1968"
+    )
+  } else if (geo_def == "cumul") {
+    tiers_list <- c(
+      "Towns (>20k)" = "dist_nearest_over_20k_1968",
+      "Intermediate (>100k)" = "dist_nearest_over_100k_1968",
+      "Major (>250k)" = "dist_nearest_over_250k_1968"
+    )
+  } else {
+    stop("The argument geo_def must be 'exclu' ou 'cumul'")
+  }
+  
+  # Define distance bins: thresholds and brackets
+  dist_specs <- list(
+    list(name = "<25km",   type = "exclusif", cond = function(x) x < 25),
+    list(name = "25-50km", type = "exclusif", cond = function(x) x >= 25 & x <= 50),
+    list(name = ">50km",   type = "exclusif", cond = function(x) x > 50)
+  )
+  
+  return(list(tiers = tiers_list, dists = dist_specs))
+}
+```
+
+```{r}
+generate_desc_matrix_workers <- function(df, outcome_var, weight_var = "density_1968", geo_def = "tier",
+                                         irrigation_filter = "all", irr_col = "nb_points_IRR") {
+  
+  # Apply irrigation filter (all = no filter)
+  if (irrigation_filter == "irrigated") {
+    df <- df %>% filter(.data[[irr_col]] > 0)
+  } else if (irrigation_filter == "non-irrigated") {
+    df <- df %>% filter(.data[[irr_col]] == 0)
+  }
+  
+  # Use helper funcction
+  config <- get_spatial_bins(geo_def)
+  tiers_list <- config$tiers
+  dist_specs <- config$dists
+  
+  all_results <- list()
+  counter <- 1
+  
+  # Loop to compute weighted mean per municipality
+  for (t_name in names(tiers_list)) {
+    tier_col <- tiers_list[[t_name]]
+    
+    for (spec in dist_specs) {
+      sub_df <- df %>% filter(spec$cond(.data[[tier_col]]))
+  
+      if (nrow(sub_df) > 0) {
+        mean_val <- weighted.mean(sub_df[[outcome_var]], w = sub_df[[weight_var]], na.rm = TRUE)
+        mean_str <- sprintf("%.1f", mean_val)
+      } else {
+        mean_str <- "0.0"
+      }
+      
+      all_results[[counter]] <- tibble(
+        dist = spec$name, type = spec$type, tier = t_name, mean_value = mean_str
+      )
+      counter <- counter + 1
+    }
+  }
+  
+  # Show results
+  matrix_descriptive <- bind_rows(all_results) %>%
+    pivot_wider(names_from = tier, values_from = mean_value) %>%
+    arrange(desc(type), match(dist, c("≤10km", "≤25km", "≤50km", "≤100km", "10-25km", "25-50km", "50-100km"))) %>%
+    select(-type)
+  
+  return(matrix_descriptive)
+}
+```
+
+```{r}
+plot_irrigation_heatmap <- function(df, outcome_var, weight_var = "density", 
+                                    geo_def = "tier", irr_col = "nb_points_IRR", digits = 2) {
+  
+  # Use helper function
+  config <- get_spatial_bins(geo_def)
+  tiers_list <- config$tiers
+  dist_specs <- config$dists
+  
+  all_results <- list()
+  counter <- 1
+  
+  # 2. Double boucle pour calculer les différences numériques
+  for (t_name in names(tiers_list)) {
+    tier_col <- tiers_list[[t_name]]
+    
+    for (spec in dist_specs) {
+      sub_df <- df %>% filter(spec$cond(.data[[tier_col]]))
+      
+      if (nrow(sub_df) > 0) {
+        df_sans <- sub_df %>% filter(.data[[irr_col]] == 0)
+        df_avec <- sub_df %>% filter(.data[[irr_col]] > 0)
+        
+        mean_sans <- if(nrow(df_sans) > 0) weighted.mean(df_sans[[outcome_var]], w = df_sans[[weight_var]], na.rm = TRUE) else 0
+        mean_avec <- if(nrow(df_avec) > 0) weighted.mean(df_avec[[outcome_var]], w = df_avec[[weight_var]], na.rm = TRUE) else 0
+        
+        # INVERSION DE LA FORMULE ICI : Avec - Sans
+        diff_val <- mean_avec - mean_sans
+      } else {
+        diff_val <- 0
+      }
+      
+      all_results[[counter]] <- tibble(
+        dist = spec$name,
+        tier = t_name,
+        difference = diff_val
+      )
+      counter <- counter + 1
+    }
+  }
+  
+  # 3. Préparation des données pour la Heatmap
+  ordre_distances <- c("≤10km", "≤25km", "≤50km", "≤100km", "10-25km", "25-50km", "50-100km")
+  
+  df_plot <- bind_rows(all_results) %>%
+    mutate(dist = factor(dist, levels = rev(ordre_distances)))
+  
+  # 4. Génération du graphique de type Heatmap
+  ggplot(df_plot, aes(x = tier, y = dist, fill = difference)) +
+    geom_tile(color = "white", size = 0.5) +
+    
+    # Ajout du texte au milieu des cases
+    geom_text(aes(label = sprintf(paste0("%.", digits, "f"), difference)), 
+              color = "black", size = 4, fontface = "bold") +
+    
+    # Échelle de couleur (Bleu = Négatif / Vert = Positif)
+    scale_fill_gradient2(
+      low = "#3498db",       # Bleu si Avec < Sans
+      mid = "#f8f9fa",       # Blanc/Gris clair si égalité
+      high = "#2ecc71",      # Vert si Avec > Sans
+      midpoint = 0,
+      name = "Différence\n(Avec - Sans)"
+    ) +
+    
+    theme_minimal(base_size = 12) +
+    scale_x_discrete(position = "top") + # Tiers en haut du tableau
+    labs(
+      title = paste("Heatmap de la différence d'activité :", outcome_var),
+      subtitle = "Formule : [Moyenne des Communes AVEC irrigation] - [Moyenne des Communes SANS irrigation]",
+      x = "",
+      y = "Distance / Découpage"
+    ) +
+    theme(
+      axis.text.x = element_text(face = "bold", size = 11),
+      axis.text.y = element_text(face = "bold", size = 11),
+      panel.grid = element_blank(),
+      plot.title = element_text(face = "bold", size = 14),
+      legend.position = "right"
+    )
+}
+```
+
+```{r}
+generate_share_matrix <- function(df, outcome_var, weight_var = "density_1968", geo_def = "tier",
+                                  irrigation_filter = "all", irr_col = "nb_points_IRR") {
+  
+  # Apply irrigation filter (all = no filter)
+  if (irrigation_filter == "irrigated") {
+    df <- df %>% filter(.data[[irr_col]] > 0)
+  } else if (irrigation_filter == "non-irrigated") {
+    df <- df %>% filter(.data[[irr_col]] == 0)
+  }
+  
+  # Use helper function (assuming it returns $tiers and $dists)
+  config <- get_spatial_bins(geo_def)
+  tiers_list <- config$tiers
+  dist_specs <- config$dists
+  
+  all_results <- list()
+  counter <- 1
+  
+  # Loop to compute weighted mean per municipality
+  for (t_name in names(tiers_list)) {
+    tier_col <- tiers_list[[t_name]]
+    
+    for (spec in dist_specs) {
+      sub_df <- df %>% 
+        filter(spec$cond(.data[[tier_col]])) %>%
+        filter(!is.na(.data[[outcome_var]]), !is.na(.data[[weight_var]]))
+      
+      if (nrow(sub_df) > 0) {
+        # Compute weighted mean
+        mean_val <- weighted.mean(sub_df[[outcome_var]], w = sub_df[[weight_var]], na.rm = TRUE)
+        
+        # Format as percentage (assuming the raw variable is between 0 and 1)
+        mean_str <- sprintf("%.1f%%", mean_val * 100) 
+      } else {
+        mean_str <- "-" # Using "-" is cleaner than "0.0%" for missing combinations
+      }
+      
+      all_results[[counter]] <- tibble(
+        dist = spec$name, type = spec$type, tier = t_name, mean_value = mean_str
+      )
+      counter <- counter + 1
+    }
+  }
+  
+  # Reshape and order results
+  matrix_descriptive <- bind_rows(all_results) %>%
+    pivot_wider(names_from = tier, values_from = mean_value) %>%
+    arrange(match(dist, c("<25km", "25-50km", ">50km"))) %>%
+    select(-type)
+  
+  return(matrix_descriptive)
+}
+```
+
