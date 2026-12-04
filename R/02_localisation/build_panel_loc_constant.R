@@ -44,7 +44,7 @@ zonal_map <- merge_stable_zones_sf(
 ### Add city tiers for 1968 and 2022 --------------------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-panel <- readRDS(here::here("data", "processed", "panel_insee_bnpe.rds")) 
+panel <- readRDS(here::here("data", "working", "panel_insee_bnpe.rds")) 
 
 # Define tiers for 2022 and 1968 population
 tiers_1968 <- get_tiers_for_year(panel, 1968)
@@ -173,12 +173,6 @@ panel_loc <- panel_loc |>
 
 cat("Freeze controls for 1968!")
 
-#### ---- Weather controls ------------------------------------
-
-weather_controls <- readRDS(here::here("data", "working", "weather_controls.rds"))
-panel_loc <- panel_loc |>
-  left_join(weather_controls, by = c("zone_stable", "annee"))
-cat("Add weather data per year and season!")
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ### Exclude major cities --------------------------------------
@@ -186,6 +180,8 @@ cat("Add weather data per year and season!")
 
 # Save panel before excluding major cities
 dir_processed <- here::here("data", "processed")
+dir.create(dir_processed, recursive = TRUE, showWarnings = FALSE)
+
 saveRDS(panel_loc, file.path(dir_processed, "panel_all_constant_tier.rds"))
 cat("SAVING : panel with cities - constant tier\n")
 

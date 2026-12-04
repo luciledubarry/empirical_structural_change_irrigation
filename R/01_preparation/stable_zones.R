@@ -13,7 +13,7 @@ library(tidyverse); library(igraph); library(conflicted)
 conflicts_prefer(dplyr::filter); conflicts_prefer(igraph::union)
 
 # Working directory
-here::i_am("R/stable_zones.R")
+here::i_am("R/01_preparation/stable_zones.R")
 
 # Census years of interest
 years <- c(1968, 1970, 1975, 1979, 1982, 1988, 1990, 1999,

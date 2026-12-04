@@ -6,7 +6,7 @@ here::i_am("R/04_diagnostics/diagnostics.R")
 
 library(readr); library(fixest); library(dplyr); library(tidyr); library(fwildclusterboot);
 library(ggplot2); library(spdep); library(plm); library(purrr); library(scales); library(ivreg); library(mgcv)
-source(here::here("R", "03_estimations", "functions_IV_regressions.R"))
+source(here::here("R", "03_estimations", "functions_iv.R"))
 
 # Import processed data
 panel_loc <- readRDS(here::here("data", "processed", "panel_loc_constant_tier.rds"))
@@ -21,16 +21,6 @@ param_cluster <- ~ DEP
 param_fe <- "region^annee + zone_stable + annee[dist_nearest_over_250k_1968]"
 
 have_weights   <- ifelse(is.null(param_weights), "No", "Yes")
-
-# Add an extensive measure of irrigation: having at least one irrigation in the municipality
-panel_loc <- panel_loc |> 
-  group_by(zone_stable) |>
-  mutate(presence_IRR = as.integer(nb_points_IRR > 0),
-         log_agriculture = asinh(agriculture_total),
-         log_industry = asinh(secondary_total),
-         log_services = asinh(tertiaire_total)
-  )
-
 
 # /////////////////////////////////////////////////////////////
 ## ---- Reduced form (Z -> Y) ---------------------------------

@@ -2,11 +2,11 @@
 # Regress spatial heterogeneity relative to tiers (size and distance) ----
 # ////////////////////////////////////////////////////////////////////////
 
-here::i_am("R/03_estimations/IV_regression_tiers.R")
+here::i_am("R/03_estimations/iv_tiers.R")
 
 library(readr); library(fixest); library(dplyr); library(tidyr); library(fwildclusterboot);
 library(ggplot2); library(spdep); library(plm); library(purrr); library(scales); library(ivreg); library(mgcv)
-source(here::here("R", "03_estimations", "functions_IV_regressions.R"))
+source(here::here("R", "03_estimations", "functions_iv.R"))
 
 # Import processed data
 panel_loc <- readRDS(here::here("data", "processed", "panel_loc_constant_tier.rds"))
@@ -32,8 +32,8 @@ Clusters of standard errors are defined per department to match the current inst
 
 Way to save regression tables: 
 - Folder: 
-  - for tables: Code -> docs -> regression_heterogeneity_tiers -> regression_tables 
-  - for graphs: Code -> docs -> regression_heterogeneity_tiers -> graphs
+  - for tables: Code -> docs -> iv_tiers -> regression_tables 
+  - for graphs: Code -> docs -> iv_tiers -> graphs
 - File name: [Model_type]_[TierDef]_[Tier]_[Outcome]_[Distance].tex (ex: IV_quad_Exclu_Tier1_PTS).
 Per default, the file name is empty, so the table will not saved."
 
@@ -47,9 +47,10 @@ param_fe <- "region^annee + zone_stable + annee[dist_nearest_over_250k_1968]"
 have_weights   <- ifelse(is.null(param_weights), "No", "Yes")
 
 # Folders to save outputs
-folder_table <- here::here("docs", "regression_heterogeneity_tiers", "regression_tables")
-folder_graph <- here::here("docs", "regression_heterogeneity_tiers", "graphs")
-
+folder_table <- here::here("docs", "iv_tiers", "regression_tables")
+folder_graph <- here::here("docs", "iv_tiers", "graphs")
+dir.create(folder_table, recursive = TRUE, showWarnings = FALSE)
+dir.create(folder_graph, recursive = TRUE, showWarnings = FALSE)
 
 # /////////////////////////////////////////////////////////////
 # ---- OLS ----------------------------------------------------
@@ -329,45 +330,45 @@ mod_250k_IHS <- attr(res_250k_IHS, "models")
 ## Department-Year FE -----------------------------------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-panel_loc |>
-  dplyr::mutate(dep_annee_bin = interaction(DEP, annee, dist_bin, drop = TRUE)) |>
-  dplyr::count(dep_annee_bin) |>
-  dplyr::filter(n == 1) |>
-  nrow()
-
-vars_y_brutes <- c("emploi_total", "agriculture_total", "secondary_total", "tertiaire_total")
-colSums(is.na(panel_loc[vars_y_brutes]))
-
-vars_necessaires <- c(vars_y_brutes, "nb_points_IRR", "pct_communes_irr_dep",
-                      "DEP", "annee", "zone_stable",
-                      "dist_nearest_over_20k_1968", "density_1968")
-panel_loc_clean <- panel_loc[complete.cases(panel_loc[vars_necessaires]), ]
-
-panel_loc_clean <- panel_loc_clean |>
-  dplyr::mutate(
-    zone_geo_tmp = cut(dist_nearest_over_20k_1968,
-                       breaks = c(-Inf, 25, 50, Inf),
-                       labels = c("<25", "25_50", ">50")),
-    cell_id = interaction(DEP, annee, zone_geo_tmp, drop = TRUE)
-  ) |>
-  dplyr::add_count(cell_id) |>
-  dplyr::filter(n > 1) |>
-  dplyr::select(-zone_geo_tmp, -cell_id, -n)
-
-param_fe <- "DEP^annee + zone_stable + annee[dist_nearest_over_20k_1968]" #interaction(dist_bin, annee)
-
-res_20k_share <- run_spatial_bins(
-  df = panel_loc_clean, 
-  tier_var = "dist_nearest_over_20k",                              # Options: dist_nearest_tierx or dist_nearest_city_over_xk
-  ref_year = 1968,
-  tier_label = "Cities over 20k",
-  dist_breaks = c(-Inf, 25, 50, Inf),
-  dist_labels = c("<25", "25_50", ">50"),
-  outcome_type = "asinh",                                         # Options: share or log or asinh
-  indep_var = "nb_points_IRR",                                  # Options: nb_points_IRR or presence_IRR
-  instrument_var = "pct_communes_irr_dep"                      # Per default
-  #file_name = "IV_bins_cumul_Tier1_PTS_IHS"
-)
+# panel_loc |>
+#   dplyr::mutate(dep_annee_bin = interaction(DEP, annee, dist_bin, drop = TRUE)) |>
+#   dplyr::count(dep_annee_bin) |>
+#   dplyr::filter(n == 1) |>
+#   nrow()
+# 
+# vars_y_brutes <- c("emploi_total", "agriculture_total", "secondary_total", "tertiaire_total")
+# colSums(is.na(panel_loc[vars_y_brutes]))
+# 
+# vars_necessaires <- c(vars_y_brutes, "nb_points_IRR", "pct_communes_irr_dep",
+#                       "DEP", "annee", "zone_stable",
+#                       "dist_nearest_over_20k_1968", "density_1968")
+# panel_loc_clean <- panel_loc[complete.cases(panel_loc[vars_necessaires]), ]
+# 
+# panel_loc_clean <- panel_loc_clean |>
+#   dplyr::mutate(
+#     zone_geo_tmp = cut(dist_nearest_over_20k_1968,
+#                        breaks = c(-Inf, 25, 50, Inf),
+#                        labels = c("<25", "25_50", ">50")),
+#     cell_id = interaction(DEP, annee, zone_geo_tmp, drop = TRUE)
+#   ) |>
+#   dplyr::add_count(cell_id) |>
+#   dplyr::filter(n > 1) |>
+#   dplyr::select(-zone_geo_tmp, -cell_id, -n)
+# 
+# param_fe <- "DEP^annee + zone_stable + annee[dist_nearest_over_20k_1968]" #interaction(dist_bin, annee)
+# 
+# res_20k_share <- run_spatial_bins(
+#   df = panel_loc_clean, 
+#   tier_var = "dist_nearest_over_20k",                              # Options: dist_nearest_tierx or dist_nearest_city_over_xk
+#   ref_year = 1968,
+#   tier_label = "Cities over 20k",
+#   dist_breaks = c(-Inf, 25, 50, Inf),
+#   dist_labels = c("<25", "25_50", ">50"),
+#   outcome_type = "asinh",                                         # Options: share or log or asinh
+#   indep_var = "nb_points_IRR",                                  # Options: nb_points_IRR or presence_IRR
+#   instrument_var = "pct_communes_irr_dep"                      # Per default
+#   #file_name = "IV_bins_cumul_Tier1_PTS_IHS"
+# )
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ## Additional controls ----------------------------------------

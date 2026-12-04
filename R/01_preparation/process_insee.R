@@ -102,14 +102,14 @@ df_insee <- df_insee |>
 # 3. Save processed files
 # =============================================================
 
-dir_processed <- here::here("data", "processed")
+dir_working <- here::here("data", "working")
 
-write_rds(df_labor_agrege,  file.path(dir_processed, "df_labor_agrege.rds"))
-write_rds(df_pop_agrege,    file.path(dir_processed, "df_pop_agrege.rds"))
-write_rds(df_educ_agrege,   file.path(dir_processed, "df_educ_agrege.rds"))
+write_rds(df_labor_agrege,  file.path(dir_working, "df_labor_agrege.rds"))
+write_rds(df_pop_agrege,    file.path(dir_working, "df_pop_agrege.rds"))
+write_rds(df_educ_agrege,   file.path(dir_working, "df_educ_agrege.rds"))
 
-write_rds(df_insee, file.path(dir_processed, "df_insee.rds"))
-write_csv(df_insee, file.path(dir_processed, "df_insee_13_05_26.csv"))
+write_rds(df_insee, file.path(dir_working, "df_insee.rds"))
+write_csv(df_insee, file.path(dir_working, "df_insee_13_05_26.csv"))
 
 cat("SAVING : full INSEE table\n")
 

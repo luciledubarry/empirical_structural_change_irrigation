@@ -5,19 +5,19 @@
 
 "Difference-in-difference regressions with estimator Sun & Abraham (2021) using sunab() package."
 
-here::i_am("R/03_estimations/DiD_baseline.R")
+here::i_am("R/03_estimations/did_baseline.R")
 library(fixest); library(dplyr); library(tidyr); library(WeightIt)
 library(ggplot2); library(HonestDiD); library(knitr); library(scales)
 
-source(here::here("R", "03_estimations", "functions_DiD.R"))
+source(here::here("R", "03_estimations", "functions_did.R"))
 
 # Import processed data
 panel_loc <- readRDS(here::here("data", "processed", "panel_loc_constant_tier.rds"))
 
 # Folder to save regression tables, figures and working docs: Code -> docs -> DiD
-folder_table <- here::here("docs", "DiD", "tables")
-folder_cache <- here::here("docs", "DiD", "cache")
-folder_graph <- here::here("docs", "DiD", "figures")
+folder_table <- here::here("docs", "did", "tables")
+folder_cache <- here::here("docs", "did", "cache")
+folder_graph <- here::here("docs", "did", "figures")
 
 invisible(lapply(
   c(folder_graph, folder_table, folder_cache),

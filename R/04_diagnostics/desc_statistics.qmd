@@ -15,16 +15,12 @@ conflicts_prefer(dplyr::filter)
 
 panel_loc <- readRDS(here::here("data", "processed", "panel_loc_constant_tier.rds"))
 
-# Add an extensive measure of irrigation: having at least one irrigation in the municipality
-panel_loc <- panel_loc |> 
-  group_by(zone_stable) |>
-  mutate(presence_IRR = as.integer(nb_points_IRR > 0))
-
 # Import panel data including major cities
 panel_all <- readRDS(here::here("data", "processed", "panel_all_constant_tier.rds"))
 
 # Directory for saved figures
 dir_fig <- here::here("docs", "desc_statistics", "figures")
+dir.create(dir_fig, recursive = TRUE, showWarnings = FALSE)
 ```
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -161,7 +157,7 @@ print(summary_tiers)
 # Maps
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-```{}
+```{r}
 # Import map (without simplification)
 zonal_map <- st_read(here::here("data", "working", "zonal_map_constant_tier.gpkg"), quiet = TRUE) |>
   st_make_valid() |>

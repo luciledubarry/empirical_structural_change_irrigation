@@ -47,7 +47,10 @@ df_prelev <- read_csv(paste0(DATA_DIR, "prelevements.csv"),
 # ---- Agrégation commune × année ----------------------------
 
 com_treated <- aggregate_water_data(df_prelev, YEARS)
-saveRDS(com_treated, "com_treated_raw.rds")
+
+dir_working <- here::here("data", "working")
+dir.create(dir_working, recursive = TRUE, showWarnings = FALSE)
+write_rds(com_treated, file.path(dir_working, "com_treated_raw.rds"))
 
 # ---- Agrégation zones stables × année ----------------------
 
@@ -62,7 +65,7 @@ com_treated_panel <- com_treated_panel |>
 # 3. Save
 # =============================================================
 
-dir_processed <- here::here("data", "processed")
-write_rds(com_treated_panel, file.path(dir_processed, "prelev_zone_stable_1968_2022.rds"))
+dir_working <- here::here("data", "working")
+write_rds(com_treated_panel, file.path(dir_working, "prelev_zone_stable_1968_2022.rds"))
 
 cat("SAVING : Irrigation table\n")

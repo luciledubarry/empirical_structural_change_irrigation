@@ -28,8 +28,7 @@ map_2022 <- zonal_map |>
     panel_loc |> filter(annee == 2022), 
     by = "zone_stable"
   ) |>
-  drop_na(nb_points_IRR, agriculture_share, pct_communes_irr_dep) |>
-  mutate(presence_IRR = as.integer(nb_points_IRR > 0)) # Modify irrigation as binary variable
+  drop_na(nb_points_IRR, agriculture_share, pct_communes_irr_dep)
 
 ### ---- Test: autocorrelation of irrigation points ----------
 # Moran's test with Monte Carlo simulations (999 simulations)
