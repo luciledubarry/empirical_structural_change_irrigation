@@ -11,11 +11,11 @@ source(here::here("R", "general_functions.R"))
 source(here::here("R", "01_preparation", "functions_to_process.R"))
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-## ---- Import processed databases ----------------------------
+## ---- Import working databases ----------------------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-df_insee <- readRDS(here::here("data", "processed", "df_insee.rds"))
-df_prelev <- readRDS(here::here("data", "processed", "prelev_zone_stable_1968_2022.rds"))
+df_insee <- readRDS(here::here("data", "working", "df_insee.rds"))
+df_prelev <- readRDS(here::here("data", "working", "prelev_zone_stable_1968_2022.rds"))
 
 ### ---- Join -------------------------------------------------
 df_insee_bnpe <- df_insee |>
@@ -180,14 +180,15 @@ df_insee_bnpe_filtered <- df_insee_bnpe |>
 ## ---- Save --------------------------------------------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-dir_processed <- here::here("data", "processed")
-dir_no_filter <- here::here("data", "processed", "no_filter")
+dir_working <- here::here("data", "working")
+dir_no_filter <- here::here("data", "working", "no_filter")
+dir.create(dir_no_filter, recursive = TRUE, showWarnings = FALSE)
 
-write_rds(df_insee_bnpe, file.path(dir_processed, "panel_insee_bnpe_full.rds"))
+write_rds(df_insee_bnpe, file.path(dir_working, "panel_insee_bnpe_full.rds"))
 write_csv(df_insee_bnpe, file.path(dir_no_filter, "panel_insee_bnpe_full_08_06_26.csv"))
 
-write_rds(df_insee_bnpe_filtered, file.path(dir_processed, "panel_insee_bnpe.rds"))
-write_csv(df_insee_bnpe_filtered, file.path(dir_processed, "panel_insee_bnpe_08_06_26.csv"))
+write_rds(df_insee_bnpe_filtered, file.path(dir_working, "panel_insee_bnpe.rds"))
+write_csv(df_insee_bnpe_filtered, file.path(dir_working, "panel_insee_bnpe_08_06_26.csv"))
 
 cat("SAVING : merged panel (BNPE + INSEE)\n")
 

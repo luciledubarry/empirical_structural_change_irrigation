@@ -139,5 +139,5 @@ df_weather_panel <- df_annual |>
 # ----- SAVE Weather controls ----------------------------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-saveRDS(df_weather_panel, here("data", "processed", "weather_controls.rds"))
+saveRDS(df_weather_panel, here("data", "working", "weather_controls.rds"))
 cat("SAVED: df_weather_panel with annual and seasonal weather variables")
