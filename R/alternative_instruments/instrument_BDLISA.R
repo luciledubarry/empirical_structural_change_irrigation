@@ -7,6 +7,8 @@
 
 library(sf); library(dplyr); library(here); library(fixest)
 
+source(here::here("R", "03_estimations", "functions_iv.R"))
+
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # ----- Building -----------------------------------------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -132,8 +134,6 @@ mod_first_stage <- feols(
 etable(mod_first_stage, fitstat = ~ n + r2 + f)
 
 ## ---- Second-stage regression (2SLS) ------------------------
-
-source(here::here("R", "03_estimations", "functions_IV_regressions.R"))
 
 panel_post_2006 <- panel_post_2006 |>
   dplyr::mutate(

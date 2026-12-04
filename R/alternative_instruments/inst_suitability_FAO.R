@@ -29,11 +29,6 @@ r_rainfed       <- rast("data/raw/FAO-GAEZ/GAEZ-maize-rainfed-1981-2000.tif")
 zonal_map <- st_read(here("data", "working", "zonal_map_constant_tier.gpkg"), quiet = TRUE)
 panel_loc <- readRDS(here("data", "processed", "panel_loc_constant_tier.rds"))
 
-# Create binary irrigation variable if missing
-if (!"presence_IRR" %in% names(panel_loc)) {
-  panel_loc$presence_IRR <- ifelse(panel_loc$pct_communes_irr_dep > 0, 1, 0)
-}
-
 # ~~~~ Create dataset with irrigation gain ~~~~~~~~~~~~~~~~~~~~~
 
 # Compute irrigation gain
@@ -56,10 +51,10 @@ panel_iv <- left_join(panel_loc, df_gaez, by = "zone_stable")
 
 # ~~~~ Save new instrument ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-saveRDS(panel_iv, here("data", "processed", "panel_iv.rds"))
+saveRDS(panel_iv, here("data", "processed", "panel_instr_suitability.rds"))
 cat("SAVED: panel_loc with GAEZ irrigation instruments")
 
-#panel_iv <- readRDS(here("data", "processed", "panel_iv.rds"))
+#panel_iv <- readRDS(here("data", "processed", "panel_instr_suitability.rds"))
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ### ----- Test -------------------------------------------------
