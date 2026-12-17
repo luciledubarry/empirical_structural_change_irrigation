@@ -93,6 +93,45 @@ table_new_points_per_year <- panel_loc |>
 print(table_new_points_per_year)
 ```
 
+## Departments with zero irrigation per year
+
+```{r}
+# Compute the share of departments with zero irrigation per agency and year
+table_zero_irrigation_dep <- panel_loc |>
+  group_by(agence_eau, DEP, annee) |>
+  summarise(
+    irrigation_dep = sum(nb_points_IRR, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  group_by(agence_eau, annee) |>
+  summarise(
+    share_zero_irrigation = mean(irrigation_dep == 0),
+    .groups = "drop"
+  ) |>
+  arrange(annee) |>
+  pivot_wider(
+    names_from = annee,
+    values_from = share_zero_irrigation
+  )
+
+print(table_zero_irrigation_dep)
+```
+```{r}
+# Number of irrigation points per department 
+table_irrigation_agency <- panel_loc |>
+  group_by(agence_eau, annee) |>
+  summarise(
+    irrigation_agency = sum(nb_points_IRR, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  pivot_wider(
+    names_from = annee,
+    values_from = irrigation_agency
+  )
+
+print(table_irrigation_agency)
+```
+
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Distance to tiers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
