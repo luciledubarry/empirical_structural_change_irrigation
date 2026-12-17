@@ -109,7 +109,7 @@ panel_loc <- zonal_df |>
   left_join(
     panel |> select(annee, NB_REF, zone_stable, region, pct_communes_irr_dep, nb_points_IRR, premiere_annee_IRR,
                     dummy_paris, agriculture_share, secondary_share, tertiaire_share, 
-                    agriculture_total, secondary_total, tertiaire_total, emploi_total,
+                    agriculture_total, secondary_total, tertiaire_total, emploi_total, population_totale,
                     log_employment, log_agriculture, log_industry, log_services, presence_IRR), 
     by = "zone_stable"
   )
