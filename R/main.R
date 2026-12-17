@@ -38,6 +38,8 @@ if (run_localisation) {
   run_script("R/localisation/stable_zone.R")
   run_script("R/localisation/build_panel_loc.R")
   run_script("R/localisation/add_weather_data.R")
+  run_script("R/localisation/add_water_agencies.R")
+  run_script("R/localisation/add_iv.R")
 }
 
 if (run_analysis) {

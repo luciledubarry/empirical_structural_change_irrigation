@@ -31,27 +31,6 @@ df_insee_bnpe <- add_region(df_insee_bnpe)
 df_insee_bnpe <- add_nb_ref(df_insee_bnpe)
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-## ---- Add IV ------------------------------------------------
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-df_insee_bnpe <- df_insee_bnpe |>
-  group_by(dep_key, annee) |>
-  mutate(
-    # Total des points IRR dans le département pour cette année
-    dep_irr_total_year = sum(nb_points_IRR, na.rm = TRUE),
-    
-    # Nombre de communes avec irrigation dans le département
-    dep_communes_with_irr_year = sum(as.numeric(nb_points_IRR > 0), na.rm = TRUE),
-    
-    # Nombre total de communes dans le département
-    dep_total_communes_year = n(),
-    
-    # Pourcentage de communes irriguées dans le département
-    pct_communes_irr_dep = (dep_communes_with_irr_year / dep_total_communes_year)
-  ) |>
-  ungroup()
-
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ## ---- Add variables (outcomes and controls) -----------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
