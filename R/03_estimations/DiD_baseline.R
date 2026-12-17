@@ -91,16 +91,16 @@ print(reversals)
 YEAR_INIT <- 1968
 
 SECT_NIV <- c(
-  emp_tot  = "Emploi total",
+  emp_tot  = "Total employment",
   emp_agri = "Agriculture",
-  emp_ind  = "Industrie",
+  emp_ind  = "Industry",
   emp_serv = "Services"
 )
 
 SECT_IHS <- c(
-  log_employment  = "Emploi total (IHS)",
+  log_employment  = "Total employment (IHS)",
   log_agriculture = "Agriculture (IHS)",
-  log_industry    = "Industrie (IHS)",
+  log_industry    = "Industry (IHS)",
   log_services    = "Services (IHS)"
 )
 
@@ -108,8 +108,8 @@ SECT_IHS <- c(
 panel_desc <- panel_did |>
   mutate(
     groupe = factor(
-      if_else(is_treated, "Traités", "Contrôles"),
-      levels = c("Contrôles", "Traités")
+      if_else(is_treated, "Treated", "Controls"),
+      levels = c("Controls", "Treated")
     ),
     emp_tot  = sinh(log_employment),
     emp_agri = sinh(log_agriculture),
@@ -162,6 +162,44 @@ writeLines(
 )
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## ---- 2.4 Statistiques descriptives : traités vs contrôles ---
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+DIST_1968 <- c(
+  dist_nearest_over_20k_1968  = "Distance to nearest city above 20k inhab.",
+  dist_nearest_over_100k_1968 = "Distance to nearest city above 100k inhab.",
+  dist_nearest_over_250k_1968 = "Distance to nearest city above 250k inhab."
+)
+
+SHARES_1968 <- c(
+  agriculture_share_1968 = "Agriculture",
+  secondary_share_1968   = "Industry",
+  tertiaire_share_1968   = "Services"
+)
+
+POP_1968 <- c(
+  population_totale_1968 = "Population",
+  log_pop_1968           = "Population (log)"
+)
+
+DESC_PANELS <- list(
+  "Panel A. Employment (IHS)"               = SECT_IHS,
+  "Panel B. Sectoral employment shares"     = SHARES_1968,
+  "Panel C. Population"                     = POP_1968,
+  "Panel D. Distance to the nearest city"   = DIST_1968
+)
+
+desc_tab <- make_desc_table(
+  panel_desc, DESC_PANELS,
+  year_init  = 1968,
+  digits     = c(2, 3, 2, 1),                      # par panel (A, B, C, D)
+  digits_var = c(population_totale_1968 = 0),      # population en niveau : sans décimale
+  var_equal  = FALSE,                              # TRUE = Student classique
+  csv_path   = file.path(folder_table, "desc_traites_vs_controles_1968.csv"),
+  tex_path   = file.path(folder_table, "desc_traites_vs_controles_1968.tex")
+)
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ## ---- 2.2 Graphiques d'évolution de l'emploi ----------------
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -170,22 +208,22 @@ panel_plot <- panel_desc |>
   mutate(
     cohorte_grp = factor(
       case_when(
-        treatment_year == 10000 ~ "Jamais traitées",
-        treatment_year < 2006   ~ "Traitement précoce (1975-1999)",
-        TRUE                    ~ "Traitement tardif (2006-2022)"
+        treatment_year == 10000 ~ "Never-treated",
+        treatment_year < 2006   ~ "Early treated (1975-1999)",
+        TRUE                    ~ "Late treated (2006-2022)"
       ),
       levels = c(
-        "Jamais traitées",
-        "Traitement précoce (1975-1999)",
-        "Traitement tardif (2006-2022)"
+        "Never-treated",
+        "Early treated (1975-1999)",
+        "Late treated (2006-2022)"
       )
     )
   )
 
 pal_cohort <- c(
-  "Jamais traitées"                = "#2B5C8F",
-  "Traitement précoce (1975-1999)" = "#C84B31",
-  "Traitement tardif (2006-2022)"  = "#E69F00"
+  "Never-treated"             = "#C84B31",
+  "Early treated (1975-1999)" = "#0033CC",
+  "Late treated (2006-2022)"  = "#0099CC"
 )
 
 theme_did <- theme_minimal(base_size = 11) +
@@ -250,9 +288,8 @@ plot_niv <- panel_plot |>
 
 p1_ihs <- save_trend_plot(
   plot_ihs, "moyenne",
-  title    = "Évolution de l'emploi communal moyen (IHS) par vague de traitement",
-  subtitle = "Lecture des tendances parallèles alignée sur la spécification sunab()",
-  y_lab    = "Emploi moyen (IHS)",
+  title    = "Mean employment at the municipality level (IHS)",
+  y_lab    = "Mean employment (IHS)",
   filename = "desc_01_moyenne_ihs_vagues.png"
 )
 
@@ -263,7 +300,6 @@ p1_ihs <- save_trend_plot(
 p2_base0_ihs <- save_trend_plot(
   plot_ihs, "delta_ihs",
   title    = paste0("Variation cumulée de l'emploi en IHS (Base 0 = ", YEAR_INIT, ")"),
-  subtitle = paste0("Moyenne communale de (IHS_t - IHS_", YEAR_INIT, ") : supprime l'effet fixe initial"),
   y_lab    = paste0("Variation cumulée en IHS (Base 0 en ", YEAR_INIT, ")"),
   filename = "desc_02_base0_ihs_vagues.png",
   hline    = 0
@@ -276,7 +312,6 @@ p2_base0_ihs <- save_trend_plot(
 p3_base100_niv <- save_trend_plot(
   plot_niv, "indice_100",
   title    = paste0("Dynamique de l'emploi agrégé par secteur (Base 100 = ", YEAR_INIT, ")"),
-  subtitle = "Calculé à partir des moyennes en niveaux (emploi total de chaque groupe)",
   y_lab    = paste0("Indice en niveaux (Base 100 en ", YEAR_INIT, ")"),
   filename = "desc_03_base100_niveaux_vagues.png",
   hline    = 100
@@ -289,7 +324,6 @@ p3_base100_niv <- save_trend_plot(
 p4_mediane <- save_trend_plot(
   plot_niv, "mediane",
   title    = "Évolution de l'emploi communal médian par secteur (en niveaux)",
-  subtitle = "Commune typique de chaque vague (neutralise le poids des grandes agglomérations)",
   y_lab    = "Nombre médian d'emplois par commune",
   filename = "desc_04_mediane_niveaux_vagues.png",
   y_labels = label_number(big.mark = " ")
@@ -467,6 +501,12 @@ etable(
 
 print_wald_pre(mod_rural, "Rural filtré (fenêtre [-4 ; +4])", t_min = -4, t_max = 4)
 
+
+keep_win <- panel_did$zone_stable %in% zones_68 &
+  panel_did$treat_period %in% c(4, 5, 6, 10000)
+mod_window_rural <- run_did(subset = keep_win)
+etable(mod_window_rural, keep_raw = "::(-3|-2|0|1|2|3)$")
+print_wald_pre(mod_window_rural, t_min = -3, t_max = 3)
 
 ### ---- Figures -----------------------------------------------
 

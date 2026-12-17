@@ -23,11 +23,12 @@ stars_p <- function(p) {
   )
 }
 
-calc_pval <- function(x, g) {
+calc_pval <- function(x, g, var_equal = FALSE) {
   ok <- !is.na(x) & !is.na(g)
   x <- x[ok]; g <- g[ok]
   if (length(unique(g)) < 2L) return(NA_real_)
-  tryCatch(t.test(x ~ g)$p.value, error = function(e) NA_real_)
+  tryCatch(t.test(x ~ g, var.equal = var_equal)$p.value,
+           error = function(e) NA_real_)
 }
 
 safe_mean <- function(x) {
@@ -47,12 +48,12 @@ make_year_diff_table <- function(df, vars_named) {
     mutate(secteur = factor(vars_named[var_code], levels = unname(vars_named))) |>
     group_by(secteur, annee_num) |>
     summarise(
-      n_ctrl    = sum(groupe == "Contrôles" & !is.na(val)),
-      moy_ctrl  = mean(val[groupe == "Contrôles"], na.rm = TRUE),
-      sd_ctrl   = sd(val[groupe == "Contrôles"],   na.rm = TRUE),
-      n_treat   = sum(groupe == "Traités" & !is.na(val)),
-      moy_treat = mean(val[groupe == "Traités"],   na.rm = TRUE),
-      sd_treat  = sd(val[groupe == "Traités"],     na.rm = TRUE),
+      n_ctrl    = sum(groupe == "Controls" & !is.na(val)),
+      moy_ctrl  = mean(val[groupe == "Controls"], na.rm = TRUE),
+      sd_ctrl   = sd(val[groupe == "Controls"],   na.rm = TRUE),
+      n_treat   = sum(groupe == "Treated" & !is.na(val)),
+      moy_treat = mean(val[groupe == "Treated"],   na.rm = TRUE),
+      sd_treat  = sd(val[groupe == "Treated"],     na.rm = TRUE),
       diff      = moy_treat - moy_ctrl,
       # Différence normalisée (Imbens & Wooldridge) : insensible à la taille d'échantillon
       diff_norm = (moy_treat - moy_ctrl) / sqrt((sd_treat^2 + sd_ctrl^2) / 2),
@@ -110,12 +111,12 @@ make_balance_table <- function(df,
     pivot_longer(all_of(names(all_labels)), names_to = "var_code", values_to = "val") |>
     mutate(variable = factor(all_labels[var_code], levels = unname(all_labels))) |>
     summarise(
-      n_ctrl    = sum(groupe == "Contrôles" & !is.na(val)),
-      moy_ctrl  = mean(val[groupe == "Contrôles"], na.rm = TRUE),
-      sd_ctrl   = sd(val[groupe == "Contrôles"],   na.rm = TRUE),
-      n_treat   = sum(groupe == "Traités" & !is.na(val)),
-      moy_treat = mean(val[groupe == "Traités"],   na.rm = TRUE),
-      sd_treat  = sd(val[groupe == "Traités"],     na.rm = TRUE),
+      n_ctrl    = sum(groupe == "Controls" & !is.na(val)),
+      moy_ctrl  = mean(val[groupe == "Controls"], na.rm = TRUE),
+      sd_ctrl   = sd(val[groupe == "Controls"],   na.rm = TRUE),
+      n_treat   = sum(groupe == "Treated" & !is.na(val)),
+      moy_treat = mean(val[groupe == "Treated"],   na.rm = TRUE),
+      sd_treat  = sd(val[groupe == "Treated"],     na.rm = TRUE),
       diff      = moy_treat - moy_ctrl,
       diff_norm = (moy_treat - moy_ctrl) / sqrt((sd_treat^2 + sd_ctrl^2) / 2),
       p_val     = calc_pval(val, groupe),
@@ -136,8 +137,8 @@ make_balance_table <- function(df,
                           if_else(p_val < 0.001, "<0.001", sprintf("%.3f", p_val)))
     )
   
-  n_c <- sum(comm$groupe == "Contrôles")
-  n_t <- sum(comm$groupe == "Traités")
+  n_c <- sum(comm$groupe == "Controls")
+  n_t <- sum(comm$groupe == "Treated")
   
   cat(sprintf("\n--- TABLEAU D'ÉQUILIBRE DES CONTRÔLES (%d Contrôles vs %d Traités) ---\n", n_c, n_t))
   print(knitr::kable(tab_fmt, align = "lrrrrr"))
@@ -164,9 +165,116 @@ make_balance_table <- function(df,
   invisible(list(comm = comm, raw = tab_raw, fmt = tab_fmt, n_ctrl = n_c, n_treat = n_t))
 }
 
+# Tableau descriptif par panels : Contrôles vs Traités, à l'année year_init
+# panels     : liste nommée de vecteurs nommés (code_variable = "libellé"), 1 élément par panel
+# digits     : décimales (scalaire, ou un par panel)
+# digits_var : surcharge des décimales pour certaines variables (c(code = n))
+# var_equal  : FALSE = test de Welch (défaut de t.test), TRUE = Student classique
+make_desc_table <- function(df,
+                            panels,
+                            year_init  = 1968,
+                            digits     = 2,
+                            digits_var = numeric(0),
+                            var_equal  = FALSE,
+                            csv_path   = NULL,
+                            tex_path   = NULL,
+                            caption    = NULL,
+                            tex_label  = "tab:desc_baseline") {
+  
+  digits     <- rep_len(digits, length(panels))
+  all_labels <- unlist(unname(panels))                       # code -> libellé
+  panel_id   <- setNames(rep(seq_along(panels), lengths(panels)), names(all_labels))
+  col_names  <- c("Variable", "Controls: Mean (SD)", "Treated: Mean (SD)",
+                  "Diff. (T - C)", "Norm. diff.", "p-value")
+  
+  # 1) Une ligne par commune, valeur à l'année de référence
+  comm <- df |>
+    summarise(
+      across(all_of(names(all_labels)), ~ .x[annee_num == year_init][1]),
+      .by = c(zone_stable, groupe)
+    )
+  
+  # 2) Moyennes, ET, différence normalisée et p-value
+  tab_raw <- comm |>
+    pivot_longer(all_of(names(all_labels)), names_to = "var_code", values_to = "val") |>
+    summarise(
+      n_ctrl    = sum(groupe == "Controls" & !is.na(val)),
+      moy_ctrl  = mean(val[groupe == "Controls"], na.rm = TRUE),
+      sd_ctrl   = sd(val[groupe == "Controls"],   na.rm = TRUE),
+      n_treat   = sum(groupe == "Treated" & !is.na(val)),
+      moy_treat = mean(val[groupe == "Treated"],  na.rm = TRUE),
+      sd_treat  = sd(val[groupe == "Treated"],    na.rm = TRUE),
+      diff      = moy_treat - moy_ctrl,
+      diff_norm = diff / sqrt((sd_treat^2 + sd_ctrl^2) / 2),
+      p_val     = calc_pval(val, groupe, var_equal = var_equal),
+      .by       = var_code
+    ) |>
+    mutate(
+      panel    = names(panels)[panel_id[var_code]],
+      variable = unname(all_labels[var_code]),
+      signif   = stars_p(p_val)
+    ) |>
+    arrange(match(var_code, names(all_labels)))
+  
+  # 3) Mise en forme (décimales par panel, avec surcharge possible par variable)
+  d    <- digits[panel_id[tab_raw$var_code]]
+  d_ov <- digits_var[tab_raw$var_code]
+  d    <- unname(ifelse(is.na(d_ov), d, d_ov))
+  
+  tab_fmt <- tab_raw |>
+    transmute(
+      panel,
+      Variable  = variable,
+      Controls  = sprintf("%.*f (%.*f)", d, moy_ctrl,  d, sd_ctrl),
+      Treated   = sprintf("%.*f (%.*f)", d, moy_treat, d, sd_treat),
+      Diff      = sprintf("%+.*f%s", d, diff, signif),
+      Norm_diff = sprintf("%+.2f", diff_norm),
+      p_value   = if_else(is.na(p_val), "",
+                          if_else(p_val < 0.001, "<0.001", sprintf("%.3f", p_val)))
+    )
+  
+  # Lignes d'en-tête de panel
+  blank <- \(p) tibble::tibble(Variable = p, Controls = "", Treated = "",
+                               Diff = "", Norm_diff = "", p_value = "")
+  tab_out <- bind_rows(lapply(names(panels), \(p) {
+    bind_rows(blank(p), tab_fmt |> filter(panel == p) |> select(-panel))
+  }))
+  
+  n_c <- sum(comm$groupe == "Controls")
+  n_t <- sum(comm$groupe == "Treated")
+  
+  cat(sprintf("\n--- DESCRIPTIVE STATISTICS %d (%d Controls vs %d Treated) ---\n",
+              year_init, n_c, n_t))
+  print(knitr::kable(tab_out, align = "lrrrrr", col.names = col_names))
+  
+  # 4) Exports
+  if (!is.null(csv_path)) write.csv(tab_raw, csv_path, row.names = FALSE)
+  
+  if (!is.null(tex_path)) {
+    if (is.null(caption)) {
+      caption <- sprintf(
+        paste0("Descriptive statistics in %d: never-irrigated communes (%d) versus treated communes (%d). ",
+               "Standard deviations in parentheses. The p-value comes from a two-sample t-test (%s). ",
+               "Norm. diff. is the normalized difference of Imbens and Wooldridge. ",
+               "Stars: * p below 0.10, ** p below 0.05, *** p below 0.01."),
+        year_init, n_c, n_t, if (var_equal) "Student" else "Welch")
+    }
+    writeLines(
+      as.character(knitr::kable(
+        tab_out, format = "latex", booktabs = TRUE, linesep = "",
+        align = "lrrrrr", col.names = col_names,
+        caption = caption, label = tex_label
+      )),
+      tex_path
+    )
+  }
+  
+  invisible(list(comm = comm, raw = tab_raw, fmt = tab_out, n_ctrl = n_c, n_treat = n_t))
+}
+
 # ~~~~ Figures ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-save_trend_plot <- function(df, y_var, title, subtitle, y_lab, filename,
+save_trend_plot <- function(df, y_var, title, y_lab, filename,
                             hline = NULL, y_labels = NULL) {
   p <- ggplot(df, aes(x = annee_num, y = .data[[y_var]], color = cohorte_grp))
   if (!is.null(hline)) p <- p + geom_hline(yintercept = hline, linetype = "dotted", color = "grey55")
@@ -175,7 +283,7 @@ save_trend_plot <- function(df, y_var, title, subtitle, y_lab, filename,
     geom_point(size = 2) +
     facet_wrap(~ secteur, scales = "free_y", ncol = 2) +
     scale_color_manual(values = pal_cohort) +
-    labs(title = title, subtitle = subtitle, x = "Année", y = y_lab, color = NULL) +
+    labs(title = title, x = "Year", y = y_lab, color = NULL) +
     theme_did
   if (!is.null(y_labels)) p <- p + scale_y_continuous(labels = y_labels)
   
